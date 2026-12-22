@@ -140,7 +140,7 @@ Claude Desktop ──stdio──▶ mcp_bridge.py (proces startowany przez Claud
 | Moduł | Rola |
 |---|---|
 | `mcp_protocol.py` | bez Qt: parser HTTP, JSON-RPC (`initialize`, `ping`, `tools/list`, `tools/call`), katalog narzędzi ze schematami JSON i mapowanie narzędzie → krok planu |
-| `mcp_server.py` | `QTcpServer` w wątku GUI (tylko `127.0.0.1`, token `Bearer`), narzędzia synchroniczne (`qgis_context`, `layer_info`, `list_algorithms`, `algorithm_help`, `set_layer_style`) i asynchroniczne przez własny `PlanExecutor` (`run_processing`, `load_layer`, `add_service`, `uldk_boundary`, `bdot10k_layer`, `zoom_to_layer`, `run_plan`); jedno wywołanie naraz, limit 20 min |
+| `mcp_server.py` | `QTcpServer` w wątku GUI (tylko `127.0.0.1`, token `Bearer`, nagłówki `Host` i `Origin` muszą wskazywać localhost), narzędzia synchroniczne (`qgis_context`, `layer_info`, `list_algorithms`, `algorithm_help`, `set_layer_style`) i asynchroniczne przez własny `PlanExecutor` (`run_processing`, `load_layer`, `add_service`, `uldk_boundary`, `bdot10k_layer`, `zoom_to_layer`, `run_plan`); jedno wywołanie naraz, limit 20 min |
 | `mcp_bridge.py` | samodzielny skrypt (tylko biblioteka standardowa) uruchamiany przez Claude Desktop; przekazuje JSON-RPC ze stdin do serwera w QGIS; gdy QGIS nie odpowiada, sam odpowiada na `initialize` i zwraca narzędzie `qgis_status` z instrukcją |
 
 Włączenie: Ustawienia wtyczki › „Serwer MCP (Claude Desktop)” › zaznacz, zapisz, „Skopiuj konfigurację Claude Desktop”

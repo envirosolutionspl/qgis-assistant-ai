@@ -398,6 +398,10 @@ class McpServer(QObject):
         self._buffers[sock] = bytearray()
         path = path.split("?")[0]
         # strona WWW w przeglądarce (DNS rebinding) – odrzucamy
+        if not proto.host_allowed(headers):
+            self._send(sock, proto.http_response(
+                403, {"error": "forbidden host"}))
+            return
         if not proto.origin_allowed(headers):
             self._send(sock, proto.http_response(
                 403, {"error": "forbidden origin"}))

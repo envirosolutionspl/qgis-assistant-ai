@@ -65,6 +65,16 @@ class TestHttp:
         assert proto.http_response(403, {"error": "x"}).startswith(
             b"HTTP/1.1 403 Forbidden\r\n")
 
+    def test_host(self):
+        for ok in ("127.0.0.1:8765", "localhost:8765", "LOCALHOST",
+                   "[::1]:8765", "127.0.0.1"):
+            assert proto.host_allowed({"host": ok}), ok
+        for bad in ("", "evil.example:8765", "127.0.0.1.evil.example",
+                    "localhost.evil.example:8765", "127.0.0.1:x",
+                    "evil.example@127.0.0.1", "192.168.1.5:8765"):
+            assert not proto.host_allowed({"host": bad}), bad
+        assert not proto.host_allowed({})
+
     def test_origin(self):
         assert proto.origin_allowed({})
         for ok in ("http://localhost", "http://127.0.0.1:8765",

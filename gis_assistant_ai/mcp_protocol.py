@@ -540,6 +540,21 @@ def http_response(status, body=b""):
     return head.encode("iso-8859-1") + body
 
 
+def host_allowed(headers):
+    """Czy nagłówek Host wskazuje localhost.
+
+    Ochrona przed DNS rebinding także dla żądań bez Origin (np. GET):
+    przeglądarka po podmianie DNS wysyła w Host nazwę obcej domeny.
+    """
+    try:
+        parts = urlsplit("//" + headers.get("host", "").strip())
+        # .port zgłasza ValueError dla nieprawidłowego portu
+        host, _ = parts.hostname, parts.port
+    except ValueError:
+        return False
+    return parts.username is None and host in LOCAL_HOSTS
+
+
 def origin_allowed(headers):
     """Czy nagłówek Origin (jeśli jest) wskazuje localhost.
 
