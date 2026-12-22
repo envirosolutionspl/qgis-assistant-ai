@@ -3,7 +3,7 @@ name=GIS Assistant AI
 qgisMinimumVersion=3.34
 qgisMaximumVersion=4.99
 description=PL: GIS Assistant AI to asystent AI dla QGIS: opisz zadanie językiem naturalnym, a wtyczka wskaże narzędzie albo przygotuje i wykona plan działań krok po kroku. EN: AI assistant for QGIS – describe a task in plain language and get the right tool or an executable step-by-step plan.
-version=1.0.4
+version=1.0.5
 author=EnviroSolutions Sp. z o.o.
 email=gis@envirosolutions.pl
 
@@ -19,7 +19,14 @@ about=Wtyczka dodaje panel z linią poleceń, w której opisujesz, co chcesz zro
   * Obsługiwane modele: Anthropic Claude, OpenAI (i API zgodne z OpenAI), Ollama (lokalnie, bez wysyłania danych).
   Klucz API przechowywany jest w zaszyfrowanym menedżerze uwierzytelniania QGIS. Do modelu wysyłany jest
   wyłącznie opis projektu (nazwy warstw, pola, układy) – bez haseł, tokenów i pełnych ścieżek dysków.
+  Kod PyQGIS proponowany przez AI jest domyślnie wyłączony; po włączeniu każdy kod jest pokazywany w całości
+  i wykonywany dopiero po Twoim zatwierdzeniu (bez izolacji – z pełnym dostępem do QGIS).
+  Serwer MCP dla Claude Desktop jest domyślnie wyłączony; po włączeniu nasłuchuje tylko na 127.0.0.1, wymaga
+  losowego tokenu i nie wykonuje kodu Python.
   EN: Natural-language assistant that suggests tools or builds and executes step-by-step processing plans.
+  AI-proposed PyQGIS code is off by default; when enabled, each script is shown in full and runs only after you
+  approve it (not sandboxed – it has full access to QGIS). The MCP server for Claude Desktop is off by default;
+  when enabled it listens on 127.0.0.1 only, requires a random token and does not run Python code.
 
 tracker=https://github.com/envirosolutionspl/qgis-assistant-ai/issues
 repository=https://github.com/envirosolutionspl/qgis-assistant-ai
@@ -34,7 +41,10 @@ server=False
 hasProcessingProvider=no
 supportsQt6=True
 
-changelog=1.0.4 – PL: serwer MCP ponawia uruchomienie, gdy port jest chwilowo zajęty przy starcie
+changelog=1.0.5 – PL: serwer MCP odrzuca żądania, których nagłówek Host nie wskazuje localhost; opis wtyczki
+  informuje o kodzie PyQGIS i serwerze MCP. EN: the MCP server rejects requests whose Host header is not
+  localhost; the plugin description now mentions PyQGIS code and the MCP server.
+  1.0.4 – PL: serwer MCP ponawia uruchomienie, gdy port jest chwilowo zajęty przy starcie
   QGIS. EN: the MCP server retries starting when its port is briefly busy at QGIS start-up.
   1.0.3 – PL: porządki w komentarzach kodu. EN: code comment clean-up.
   1.0.2 – PL: serwer MCP: narzędzie load_layer nie wczytuje plików ani baz danych z dysku – użytkownik
