@@ -1893,7 +1893,7 @@ e.g. “Create a 100 m buffer around schools in Piaseczno County”</translation
     </message>
     <message>
         <location filename="../ui/dock.py"/>
-        <source>Zapytanie do AI przerwane.</source>
+        <source>Zapytanie przerwane.</source>
         <translation>AI request stopped.</translation>
     </message>
     <message>

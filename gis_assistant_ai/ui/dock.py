@@ -831,8 +831,8 @@ class GISAssistantAIDock(QgsDockWidget):
         self._set_running(False)
         if query_only:
             # treść polecenia zostaje w polu – można ją poprawić i wysłać
-            self._log("warning", tr("Zapytanie do AI przerwane."))
-            self.status.setText(tr("Zapytanie do AI przerwane."))
+            self._log("warning", tr("Zapytanie przerwane."))
+            self.status.setText(tr("Zapytanie przerwane."))
             self.result.setHtml(render.stopped(self.pal))
             self.prompt.setFocus()
 
