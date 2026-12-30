@@ -10,7 +10,7 @@ from qgis.core import QgsApplication, QgsMessageLog, QgsSettings, Qgis
 
 from .constants import (DEFAULT_PROVIDER, LLM_MAX_TOKENS, LLM_TIMEOUT_S,
                         LOG_TAG, OLLAMA_TEMPERATURE, PROVIDERS,
-                        SETTINGS_PREFIX, WEB_SEARCH_MAX_USES)
+                        RETIRED_MODELS, SETTINGS_PREFIX, WEB_SEARCH_MAX_USES)
 from .i18n import tr
 
 
@@ -71,10 +71,13 @@ class Settings:
         return p if p in PROVIDERS else DEFAULT_PROVIDER
 
     def model(self, provider=None):
-        """Model wybrany dla dostawcy."""
+        """Model wybrany dla dostawcy (wyłączony zamieniany na następcę)."""
         provider = provider or self.provider
-        return self.value("model/" + provider,
-                          PROVIDERS[provider]["models"][0], str)
+        model = self.value("model/" + provider,
+                           PROVIDERS[provider]["models"][0], str)
+        if self.endpoint(provider) != PROVIDERS[provider]["url"]:
+            return model  # własny serwer – nazwy modeli są jego
+        return RETIRED_MODELS.get(provider, {}).get(model, model)
 
     def endpoint(self, provider=None):
         """Adres API dostawcy."""
