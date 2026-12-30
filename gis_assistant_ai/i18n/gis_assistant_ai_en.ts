@@ -1891,5 +1891,20 @@ e.g. “Create a 100 m buffer around schools in Piaseczno County”</translation
         <source>rozmiar %.2f mm</source>
         <translation>size %.2f mm</translation>
     </message>
+    <message>
+        <location filename="../ui/dock.py"/>
+        <source>Zapytanie do AI przerwane.</source>
+        <translation>AI request stopped.</translation>
+    </message>
+    <message>
+        <location filename="../ui/render.py"/>
+        <source>Zapytanie przerwane</source>
+        <translation>Request stopped</translation>
+    </message>
+    <message>
+        <location filename="../ui/render.py"/>
+        <source>ZATRZYMANO</source>
+        <translation>STOPPED</translation>
+    </message>
 </context>
 </TS>

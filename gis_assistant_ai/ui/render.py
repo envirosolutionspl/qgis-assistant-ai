@@ -120,10 +120,19 @@ def error(p, message, raw=None):
                  "white-space:pre-wrap;'>%s</pre>"
                  % (p["muted"], tr("Fragment odpowiedzi modelu:"),
                     p["code_bg"], esc(raw[:1500])))
-    body += ("<div style='margin-top:8px;'><a href='action:retry' "
-             "style='color:%s;'>%s</a></div>"
-             % (p["primary"], tr("↻ Spróbuj ponownie")))
-    return _wrap(p, body)
+    return _wrap(p, body + _retry_link(p))
+
+
+def stopped(p):
+    """Ekran po przerwaniu zapytania przyciskiem „Zatrzymaj”."""
+    body = _header(p, tr("Zapytanie przerwane"), None, tr("ZATRZYMANO"))
+    return _wrap(p, body + _retry_link(p))
+
+
+def _retry_link(p):
+    return ("<div style='margin-top:8px;'><a href='action:retry' "
+            "style='color:%s;'>%s</a></div>"
+            % (p["primary"], tr("↻ Spróbuj ponownie")))
 
 
 # ------------------------------------------------------------------ odpowiedzi

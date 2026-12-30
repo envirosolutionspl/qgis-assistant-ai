@@ -318,6 +318,31 @@ def test_dock_builds_and_cleans_up(iface):
     dock.deleteLater()
 
 
+def test_stop_button_cancels_ai_request(iface, monkeypatch):
+    from gis_assistant_ai.ui.dock import GISAssistantAIDock
+    dock = GISAssistantAIDock(iface, iface.window)
+    aborted = []
+    monkeypatch.setattr(dock, "_config_or_prompt", lambda: {})
+    monkeypatch.setattr(dock.client, "request", lambda *args: None)
+    monkeypatch.setattr(dock.client, "abort", lambda: aborted.append(1))
+    try:
+        assert not dock.stop_btn.isEnabled()
+        dock.prompt.setPlainText("Zrób bufor")
+        dock._submit()
+        assert dock.stop_btn.isEnabled() and not dock.ask_btn.isEnabled()
+        dock.stop_btn.click()
+        assert aborted and dock._purpose is None
+        assert not dock.stop_btn.isEnabled() and dock.ask_btn.isEnabled()
+        assert dock.prompt.toPlainText() == "Zrób bufor"
+        # po odpowiedzi AI przycisk też gaśnie
+        dock._submit()
+        dock._on_llm_text('{"type": "answer", "text": "ok"}')
+        assert not dock.stop_btn.isEnabled()
+    finally:
+        dock.cleanup()
+        dock.deleteLater()
+
+
 def test_plugin_init_and_unload(iface):
     plugin = gis_assistant_ai.classFactory(iface)
     plugin.initGui()
