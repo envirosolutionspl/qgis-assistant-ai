@@ -42,7 +42,7 @@ PROVIDERS = {
     "openai": {
         "label": N_("OpenAI / API zgodne z OpenAI"),
         "url": "https://api.openai.com/v1/chat/completions",
-        "models": ["gpt-4.1", "gpt-4.1-mini", "gpt-4o"],
+        "models": ["gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"],
         "models_url": "https://platform.openai.com/docs/models",
         "needs_key": True,
     },
@@ -55,6 +55,20 @@ PROVIDERS = {
     },
 }
 DEFAULT_PROVIDER = "anthropic"
+
+# Modele wyłączane przez dostawcę → następca, którego sam wskazuje. Zapisany
+# w ustawieniach stary model jest zamieniany tylko przy domyślnym adresie API
+# (własny serwer zgodny z OpenAI może mieć model o tej samej nazwie).
+# OpenAI wyłącza je 14.01.2027:
+# https://developers.openai.com/api/docs/deprecations
+RETIRED_MODELS = {
+    "openai": {
+        "gpt-4.1": "gpt-6-luna",
+        "gpt-4.1-mini": "gpt-6-luna",
+        "gpt-4o": "gpt-6-luna",
+        "gpt-4o-mini": "gpt-6-luna",
+    },
+}
 
 ULDK_URL = "https://uldk.gugik.gov.pl/"
 ULDK_LEVELS = {

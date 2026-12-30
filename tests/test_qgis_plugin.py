@@ -328,3 +328,25 @@ def test_plugin_init_and_unload(iface):
     assert not iface.menu_actions and not iface.docks
     assert iface.window.findChild(QToolBar, "EnviroSolutions") is None \
         or not iface.window.findChild(QToolBar, "EnviroSolutions").actions()
+
+
+def test_retired_openai_model_is_replaced(qgis_app):
+    from gis_assistant_ai.constants import PROVIDERS, RETIRED_MODELS
+    from gis_assistant_ai.settings import Settings
+    settings = Settings()
+    keys = ("model/openai", "endpoint/openai")
+    try:
+        settings.set_value("model/openai", "gpt-4.1")
+        assert settings.model("openai") == "gpt-6-luna"
+        settings.set_value("model/openai", "gpt-6.2-sol")
+        assert settings.model("openai") == "gpt-6.2-sol"
+        # własny serwer zgodny z OpenAI zachowuje swoją nazwę modelu
+        settings.set_value("model/openai", "gpt-4o")
+        settings.set_value("endpoint/openai", "https://ai.firma.pl/v1/chat")
+        assert settings.model("openai") == "gpt-4o"
+    finally:
+        for key in keys:
+            settings.remove(key)
+    for provider, retired in RETIRED_MODELS.items():
+        assert not set(retired) & set(PROVIDERS[provider]["models"])
+        assert set(retired.values()) <= set(PROVIDERS[provider]["models"])
