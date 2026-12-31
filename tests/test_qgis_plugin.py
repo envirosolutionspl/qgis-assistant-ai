@@ -359,6 +359,31 @@ def test_unusable_answer_shows_error_and_keeps_prompt(iface):
         dock.deleteLater()
 
 
+def test_text_typed_while_waiting_is_kept(iface, monkeypatch):
+    from gis_assistant_ai.ui.dock import GISAssistantAIDock
+    dock = GISAssistantAIDock(iface, iface.window)
+    monkeypatch.setattr(dock, "_config_or_prompt", lambda: {})
+    monkeypatch.setattr(dock.client, "request", lambda *args: None)
+    answer = '{"type": "answer", "text": "ok"}'
+    try:
+        # bez zmian w trakcie czekania – pole się czyści
+        dock.prompt.setPlainText(" Zrób bufor ")
+        dock._submit()
+        dock._on_llm_text(answer)
+        assert dock.prompt.toPlainText() == ""
+        # tekst zmieniony w trakcie czekania zostaje i można go wysłać
+        dock.prompt.setPlainText("Zrób bufor")
+        dock._submit()
+        dock.prompt.setPlainText("Zrób bufor 200 m")
+        dock._on_llm_text(answer)
+        assert dock.prompt.toPlainText() == "Zrób bufor 200 m"
+        dock._submit()
+        assert dock._purpose == ("query", "Zrób bufor 200 m")
+    finally:
+        dock.cleanup()
+        dock.deleteLater()
+
+
 def test_plugin_init_and_unload(iface):
     plugin = gis_assistant_ai.classFactory(iface)
     plugin.initGui()
