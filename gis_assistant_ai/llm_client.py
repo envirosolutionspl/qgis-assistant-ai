@@ -93,6 +93,11 @@ class LLMClient(QObject):
                     and LLMClient._model_key(cfg)
                     not in LLMClient._no_web_search)
 
+    @property
+    def truncated(self):
+        """Czy ostatnia odpowiedź została ucięta limitem tokenów."""
+        return bool(self._parser and self._parser.truncated)
+
     def abort(self):
         """Przerwij trwające zapytanie (bez sygnału failed)."""
         if self._reply is not None:

@@ -94,3 +94,46 @@ def test_alg_aliases_fix_select_by_location():
 def test_service_types_shared_with_services():
     from gis_assistant_ai import services
     assert plan_model.SERVICE_TYPES is services.TYPES
+
+
+def _error(text, truncated=False, parse=plan_model.parse_response):
+    try:
+        parse(text, truncated)
+    except ValueError as e:
+        return str(e)
+    return ""
+
+
+def test_cut_or_broken_plan_is_an_error_not_an_empty_answer():
+    full = _plan([{"id": "s%d" % i, "action": "processing",
+                   "algorithm": "native:buffer", "params": {"DISTANCE": i}}
+                  for i in range(1, 4)])
+    assert not _error(full)
+    cut = full[:int(len(full) * 0.8)]
+    assert _error(cut)
+    assert "ucięta" in _error(cut, truncated=True)
+    assert "ucięta" in _error("", truncated=True)
+    # przecinek przed „]” – błąd składni nie może dać jednego kroku
+    assert _error(full.replace("}]", "},]"))
+    # kompletny JSON jest dobry, nawet gdy limit skończył się tuż za nim
+    assert not _error(full, truncated=True)
+
+
+def test_answer_without_content_is_an_error():
+    for text in ('{}', '{"nazwa": "Agreguj"}', '{"type": "plan"}',
+                 '{"type": "answer", "text": "  "}', '{"type": "tool"}',
+                 '{"type": "clarify", "summary": "x"}'):
+        assert _error(text), text
+    for text in ('{"type": "answer", "text": "ok"}',
+                 '{"summary": "ok"}',
+                 '{"type": "tool", "tools": [{"name": "Agreguj"}]}',
+                 '{"type": "clarify", "question": "Która warstwa?"}'):
+        assert not _error(text), text
+
+
+def test_revision_without_steps_must_be_a_revision():
+    revision = plan_model.parse_revision
+    assert not _error('{"type": "plan_revision", "steps": []}',
+                      parse=revision)
+    assert not _error('{"note": "Ponów później."}', parse=revision)
+    assert _error('{"id": "r1", "action": "zoom"}', parse=revision)

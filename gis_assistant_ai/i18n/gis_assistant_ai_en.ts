@@ -1906,5 +1906,15 @@ e.g. “Create a 100 m buffer around schools in Piaseczno County”</translation
         <source>ZATRZYMANO</source>
         <translation>STOPPED</translation>
     </message>
+    <message>
+        <location filename="../plan_model.py"/>
+        <source>Odpowiedź modelu jest niepełna – została ucięta limitem długości. Spróbuj ponownie, podziel polecenie na mniejsze części albo wybierz inny model w ustawieniach.</source>
+        <translation>The model’s answer is incomplete – it was cut off by the length limit. Try again, split the request into smaller parts or choose another model in the settings.</translation>
+    </message>
+    <message>
+        <location filename="../plan_model.py"/>
+        <source>Model odpowiedział w sposób, którego wtyczka nie rozumie. Spróbuj ponownie albo wybierz inny model w ustawieniach.</source>
+        <translation>The model answered in a way the plugin does not understand. Try again or choose another model in the settings.</translation>
+    </message>
 </context>
 </TS>

@@ -129,6 +129,17 @@ def test_extract_json_skips_invalid_object():
     assert utils.extract_json('{"a": nie} a potem {"b": 2}') == {"b": 2}
 
 
+def test_extract_json_does_not_return_nested_object():
+    with pytest.raises(ValueError):
+        utils.extract_json('{"steps": [{"id": "s1"}, {"id": "s')
+    with pytest.raises(ValueError):
+        utils.extract_json('{"steps": [{"id": "s1"},]}')
+    # nawiasy w zwykłym tekście przed odpowiedzią nie przeszkadzają
+    assert utils.extract_json('Oto {plan: {"type": "plan"}') == {
+        "type": "plan"}
+    assert utils.extract_json('{{"type": "plan"}}') == {"type": "plan"}
+
+
 def test_md_links_restored():
     html = utils.md_to_html("Zobacz [mapę](https://geoportal.gov.pl) i "
                             "https://example.com/x")

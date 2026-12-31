@@ -36,8 +36,15 @@ def extract_json(text):
 
 
 def _scan_object(t):
+    """Znajdź w tekście pierwszy pełny obiekt JSON (albo zwróć None).
+
+    Gdy obiekt JSON jest ucięty lub ma błąd składni, nie bierze obiektu z
+    jego wnętrza (np. jednego kroku zamiast całego planu).
+    """
     start = t.find("{")
     while start != -1:
+        # „{"” zaczyna obiekt JSON, sam „{” może być zwykłym tekstem
+        is_json = re.match(r'\{\s*"', t[start:start + 50]) is not None
         depth, in_str, esc = 0, False, False
         for i in range(start, len(t)):
             ch = t[i]
@@ -62,10 +69,14 @@ def _scan_object(t):
                             return obj
                     except ValueError:
                         pass
-                    # obiekt zamknięty, ale niepoprawny – szukamy od
-                    # kolejnego „{”
+                    # obiekt zamknięty, ale niepoprawny – szukamy za nim
                     break
-        start = t.find("{", start + 1)
+        if not is_json:
+            start = t.find("{", start + 1)
+        elif depth:
+            return None  # ucięty obiekt – dalej są tylko jego fragmenty
+        else:
+            start = t.find("{", i + 1)
     return None
 
 
