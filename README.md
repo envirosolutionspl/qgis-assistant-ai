@@ -52,7 +52,7 @@ Interfejs wtyczki i odpowiedzi asystenta są w języku ustawionym w QGIS (Ustawi
 
 ### Bezpieczeństwo i prywatność:
 1. Klucz API jest przechowywany wyłącznie w zaszyfrowanym menedżerze uwierzytelniania QGIS albo tylko w pamięci do zamknięcia programu.
-2. Do modelu AI wysyłana jest treść polecenia oraz opis projektu (nazwy i pola warstw, układy współrzędnych, zasięg mapy). Hasła, loginy, tokeny i pełne ścieżki dysków są usuwane. Wartości atrybutów są wysyłane tylko po włączeniu tej opcji w ustawieniach.
+2. Do modelu AI wysyłana jest treść polecenia oraz opis projektu (nazwy i pola warstw, układy współrzędnych, zasięg mapy). Hasła, loginy, tokeny i pełne ścieżki dysków są usuwane. Wartości atrybutów (także te w filtrach warstw) są wysyłane tylko po włączeniu tej opcji w ustawieniach.
 3. Działania o skutkach poza projektem QGIS (kod PyQGIS, wczytanie lokalnego pliku, wczytanie danych lub usługi z sieci wewnętrznej) wymagają Twojej zgody, a wtyczka otwiera wyłącznie adresy http(s).
 4. Wyszukiwanie w internecie wykonuje API Anthropic na podstawie treści polecenia – nie są wysyłane żadne dodatkowe dane. Można je wyłączyć w ustawieniach wtyczki; musi je też włączyć administrator organizacji w Claude Console.
 

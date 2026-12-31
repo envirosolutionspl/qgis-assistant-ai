@@ -116,7 +116,8 @@ class SettingsDialog(QDialog):
             tr("Wysyłaj przykładowe wartości atrybutów"))
         self.send_samples.setToolTip(tr(
             "Maks. 5 wartości tekstowych na pole – model trafniej buduje "
-            "wyrażenia filtrujące."))
+            "wyrażenia filtrujące. Dotyczy też wartości w filtrach "
+            "warstw."))
         self.allow_python = QCheckBox(tr(
             "Pozwól AI proponować kod PyQGIS (zawsze po Twoim "
             "zatwierdzeniu)"))

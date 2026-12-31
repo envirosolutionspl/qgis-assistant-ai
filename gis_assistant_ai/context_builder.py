@@ -4,8 +4,8 @@
 Zawiera tylko to, co potrzebne do zaplanowania pracy: nazwy i identyfikatory
 warstw, typy geometrii, układy współrzędnych, pola atrybutów. Źródła warstw
 są oczyszczane z haseł, loginów, tokenów i pełnych ścieżek dysków
-(sanitize_source). Przykładowe wartości atrybutów są wysyłane tylko po
-włączeniu tej opcji.
+(describe_source). Wartości atrybutów – przykładowe i te z filtrów warstw –
+są wysyłane tylko po włączeniu tej opcji.
 """
 import json
 import math
@@ -26,7 +26,7 @@ from .constants import (MAX_CONTEXT_CHARS, MAX_CONTEXT_FIELDS,
                         MAX_CONTEXT_LAYERS)
 from .i18n import language_label, qgis_locale
 from .llm_client import LLMClient
-from .utils import sanitize_source
+from .utils import describe_source, mask_values
 
 _REMOTE_PROVIDERS = {"wfs", "oapif", "arcgisfeatureserver", "wms", "wcs",
                      "arcgismapserver"}
@@ -96,7 +96,7 @@ def layer_info(layer, with_fields=True, with_samples=False):
         "name": layer.name(),
         "provider": provider,
         "crs": crs.authid() if crs_valid else None,
-        "source": sanitize_source(layer.source(), provider),
+        "source": describe_source(layer.source(), provider),
     }
     if crs_valid and crs.isGeographic():
         info["crs_units"] = "stopnie"
@@ -124,6 +124,10 @@ def layer_info(layer, with_fields=True, with_samples=False):
             info["selected"] = selected
         subset = layer.subsetString()
         if subset:
+            if not with_samples:
+                subset = mask_values(
+                    subset, [f.name() for f in layer.fields()])
+                info["filter_values"] = "ukryte (***)"
             info["filter"] = subset[:200]
         if with_fields:
             fields = layer.fields()

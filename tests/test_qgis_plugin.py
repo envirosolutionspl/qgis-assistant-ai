@@ -244,6 +244,27 @@ def test_restricted_executor_does_not_load_files(iface, tmp_path):
     ex.abort()
 
 
+def test_filter_values_need_consent(iface, tmp_path):
+    from qgis.core import QgsVectorFileWriter
+    from gis_assistant_ai.context_builder import layer_info
+    folder = tmp_path / "Klient Kowalski"
+    folder.mkdir()
+    path = str(folder / "dane.gpkg")
+    opts = QgsVectorFileWriter.SaveVectorOptions()
+    opts.driverName = "GPKG"
+    QgsVectorFileWriter.writeAsVectorFormatV3(
+        _points_layer(), path, QgsProject.instance().transformContext(), opts)
+    layer = QgsVectorLayer(path, "dane", "ogr")
+    field = layer.fields()[layer.fields().count() - 1].name()
+    assert layer.setSubsetString("\"%s\" <> 'tajne'" % field)
+    text = str(layer_info(layer))
+    assert "tajne" not in text and "Kowalski" not in text
+    assert "dane.gpkg" in text and field in layer_info(layer)["filter"]
+    # po włączeniu zgody filtr jest wysyłany w całości, ścieżka nadal nie
+    text = str(layer_info(layer, with_samples=True))
+    assert "tajne" in text and "Kowalski" not in text
+
+
 class FakeSettings:
     """Ustawienia w słowniku – zamiast profilu QGIS."""
 

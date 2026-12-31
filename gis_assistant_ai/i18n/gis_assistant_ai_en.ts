@@ -406,8 +406,8 @@
     </message>
     <message>
         <location filename="../ui/settings_dialog.py" line="95"/>
-        <source>Maks. 5 wartości tekstowych na pole – model trafniej buduje wyrażenia filtrujące.</source>
-        <translation>Up to 5 text values per field – helps the model build accurate filter expressions.</translation>
+        <source>Maks. 5 wartości tekstowych na pole – model trafniej buduje wyrażenia filtrujące. Dotyczy też wartości w filtrach warstw.</source>
+        <translation>Up to 5 text values per field – helps the model build accurate filter expressions. Also applies to values in layer filters.</translation>
     </message>
     <message>
         <location filename="../ui/dock.py" line="318"/>

@@ -61,6 +61,82 @@ class TestSanitizeSource:
             "ogr")
         assert "Users" not in out and out.startswith("dzialki.gpkg")
 
+    @pytest.mark.parametrize("key", ["appkey", "sid", "pass", "auth"])
+    def test_more_secret_names(self, key):
+        assert "abc123" not in utils.sanitize_source(
+            "url=https://x.pl/wms?%s=abc123" % key)
+
+    def test_encoded_url_secret(self):
+        out = utils.sanitize_source(
+            "type=xyz&url=https://x.pl/%7Bz%7D?apikey%3Dabc123%26b%3D1&zmax=9")
+        assert "abc123" not in out
+        assert "b%3D1" in out and "zmax=9" in out
+
+
+class TestDescribeSource:
+    """Opis źródła dla AI: bez ścieżek i bez wartości z filtra."""
+
+    @pytest.mark.parametrize("provider,source,kept", [
+        ("ogr", "C:/Klient X/a.gpkg|layername=a|subset=\"p\" = '900101'",
+         "a.gpkg|layername=a"),
+        ("ogr", "\\\\serwer\\Klient X\\a.shp", "a.shp"),
+        ("ogr", "/vsizip/C:/Klient X/a.zip/b.shp", "b.shp"),
+        ("ogr", "../Klient X/a.shp", "a.shp"),
+        ("gdal", "GPKG:C:/Klient X/a.gpkg:dem", "GPKG:a.gpkg:dem"),
+        ("gdal", 'NETCDF:"/home/Klient X/a.nc":t', 'NETCDF:"a.nc":t'),
+        ("gdal", "/home/Klient X/a.tif", "a.tif"),
+        ("mdal", 'Ugrid:"C:/Klient X/a.nc":m', 'Ugrid:"a.nc":m'),
+        ("wms", "type=mbtiles&url=file:///C:/Klient%20X/m.mbtiles",
+         "type=mbtiles&url=m.mbtiles"),
+        ("vectortile", "type=xyz&url=file%3A%2F%2F%2FC%3A%2FKlient%20X%2Fm.x",
+         "type=xyz&url=m.x"),
+        ("spatialite", "dbname='C:/Klient X/a.sqlite' table=\"t\" (g) "
+         "sql=p='900101'", "dbname='a.sqlite' table=\"t\" (g)"),
+        ("delimitedtext", "file:///C:/Klient%20X/a.csv?type=csv&"
+         "subset=%22p%22%20%3D%20900101&xField=x",
+         "a.csv?type=csv&&xField=x"),
+        ("postgres", "dbname='gis' table=\"(SELECT * FROM t WHERE "
+         "\\\"p\\\"='900101')\" (g) sql=p='900101'",
+         "dbname='gis' table=\"(SELECT …)\" (g)"),
+        ("virtual", "?layer=ogr:C%3A%2FKlient%20X%2Fa.gpkg:k:&"
+         "query=select * from k where p='900101'", ""),
+        ("ogr", "https://x.pl/dane/a.geojson",
+         "https://x.pl/dane/a.geojson"),
+        ("WFS", "url='https://x.pl/wfs' typename='a' sql=SELECT * FROM a "
+         "WHERE p='900101'", "url='https://x.pl/wfs' typename='a'"),
+        ("wms", "layers=a&url=https://x.pl/wms/b&styles=",
+         "layers=a&url=https://x.pl/wms/b&styles="),
+        ("memory", "Point?crs=EPSG:2180&field=p:string",
+         "Point?crs=EPSG:2180&field=p:string"),
+    ])
+    def test_sources(self, provider, source, kept):
+        assert utils.describe_source(source, provider) == kept
+
+
+@pytest.mark.parametrize("expression,masked", [
+    ("\"pesel\" = '90010112345'", "\"pesel\" = '***'"),
+    ("pow_2024 > 12.5 AND \"id\" IN (1, 2)",
+     "pow_2024 > *** AND \"id\" IN (***, ***)"),
+    ("nazwa ILIKE 'O''Neil%' OR x=-3e5", "nazwa ILIKE '***' OR x=-***"),
+    ('"id" = "Kowalski"', '"id" = "***"'),
+    ("a = 'ucięty tekst", "a = '***'"),
+    ("a = $$Kowalski$$ -- Nowak", "a = '***' ***"),
+    ("", ""),
+])
+def test_mask_values(expression, masked):
+    assert utils.mask_values(expression, ["pesel", "ID"]) == masked
+
+
+@pytest.mark.parametrize("text,short", [
+    ("Nie wczytano C:\\Users\\Jan K\\a.shp: błąd", "Nie wczytano a.shp: błąd"),
+    ("Brak pliku '/home/jan/dane/a.shp'", "Brak pliku 'a.shp'"),
+    ("\\\\serwer\\dane\\a.shp", "a.shp"),
+    ("Serwer https://x.pl/wms/a: 10 m/s, EPSG:2180, 1 / 2",
+     "Serwer https://x.pl/wms/a: 10 m/s, EPSG:2180, 1 / 2"),
+])
+def test_shorten_paths(text, short):
+    assert utils.shorten_paths(text) == short
+
 
 def test_redact_key():
     assert utils.redact_key("Błąd: klucz sk-ant-XYZ odrzucony",

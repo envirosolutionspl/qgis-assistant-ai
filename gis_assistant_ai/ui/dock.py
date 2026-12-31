@@ -33,7 +33,8 @@ from ..executor import PlanExecutor
 from ..llm_client import LLMClient
 from ..prompts import SYSTEM_PROMPT, revision_message, user_message
 from ..settings import SecretStore, Settings
-from ..utils import is_web_url, md_to_html, public_fields, python_risks
+from ..utils import (is_web_url, md_to_html, public_fields, python_risks,
+                     shorten_paths)
 from . import icons, render, styles
 from .settings_dialog import SettingsDialog
 from .confirm_dialog import ConfirmDialog
@@ -720,6 +721,7 @@ class GISAssistantAIDock(QgsDockWidget):
         else:
             from_idx = idx
             reason, extra, status = self._repair_payload(idx, reason)
+        reason = shorten_paths(reason)
         ctx = context_json(build_context(self.iface, self.settings))
         messages = [
             {"role": "user",
