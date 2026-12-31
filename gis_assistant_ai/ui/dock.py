@@ -821,12 +821,20 @@ class GISAssistantAIDock(QgsDockWidget):
         self.executor.start(self.response)
 
     def _stop(self):
+        # samo zapytanie do AI (bez wykonywanego planu)
+        query_only = self._purpose is not None and not self.executor.running
         self.client.abort()
         self._purpose = None
         self._hide_panels()
         self.executor.abort()
         self._set_busy(False)
         self._set_running(False)
+        if query_only:
+            # treść polecenia zostaje w polu – można ją poprawić i wysłać
+            self._log("warning", tr("Zapytanie przerwane."))
+            self.status.setText(tr("Zapytanie przerwane."))
+            self.result.setHtml(render.stopped(self.pal))
+            self.prompt.setFocus()
 
     def _set_running(self, running):
         self.exec_btn.setEnabled(
@@ -1205,6 +1213,8 @@ class GISAssistantAIDock(QgsDockWidget):
         if not busy:
             self.busy.setValue(0)
         self.ask_btn.setEnabled(not busy and not self.executor.running)
+        # „Zatrzymaj” przerywa też oczekiwanie na odpowiedź AI
+        self.stop_btn.setEnabled(busy or self.executor.running)
         if text or busy:
             self.status.setText(text)
         self._busy_text = text if busy else ""
