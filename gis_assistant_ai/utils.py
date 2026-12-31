@@ -9,64 +9,88 @@ from .i18n import N_, tr
 
 # ---------------------------------------------------- JSON z odpowiedzi modelu
 
-def extract_json(text):
-    """Wyciągnij pierwszy poprawny obiekt JSON z odpowiedzi modelu.
+# Typy odpowiedzi modelu (pole „type” głównego obiektu)
+ANSWER_TYPES = {"plan", "tool", "answer", "clarify", "plan_revision"}
 
-    Najpierw sprawdza blok ```json```, potem cały tekst; zgłasza ValueError,
-    gdy obiektu nie ma.
+
+def extract_json(text):
+    """Wyciągnij z tekstu modelu obiekt JSON z odpowiedzią.
+
+    Sprawdza kolejno: cały tekst, blok ```json``` i obiekty w tekście.
+    Pierwszeństwo ma obiekt ze znanym „type”; zgłasza ValueError, gdy
+    obiektu nie ma.
     """
     if not text or not text.strip():
         raise ValueError(tr("Model zwrócił pustą odpowiedź."))
     t = text.strip()
-    fence = re.search(r"```(?:json)?\s*(.*?)```", t, re.S | re.I)
-    candidates = [fence.group(1).strip()] if fence else []
-    candidates.append(t)
-    for cand in candidates:
-        try:
-            obj = json.loads(cand)
-            if isinstance(obj, dict):
-                return obj
-        except ValueError:
-            pass
-        obj = _scan_object(cand)
-        if obj is not None:
+    try:
+        obj = json.loads(t)
+        if isinstance(obj, dict):
             return obj
+    except ValueError:
+        pass
+    fence = re.search(r"```(?:json)?\s*(.*?)```", t, re.S | re.I)
+    first = None
+    for cand in ([fence.group(1), t] if fence else [t]):
+        for obj in _json_objects(cand):
+            if _is_answer(obj):
+                return obj
+            first = first or obj
+    if first:
+        return first
     raise ValueError(tr("Nie udało się odczytać odpowiedzi modelu jako "
                         "JSON."))
 
 
-def _scan_object(t):
-    start = t.find("{")
+def _is_answer(obj):
+    return str(obj.get("type", "")).strip().lower() in ANSWER_TYPES
+
+
+def _json_objects(t):
+    """Zwracaj kolejne pełne obiekty JSON z tekstu (bez zagnieżdżonych).
+
+    Wnętrze uciętego lub błędnego obiektu nie jest odpowiedzią (np. jeden
+    krok zamiast całego planu). Za niedomkniętym „{” liczy się więc tylko
+    obiekt ze znanym „type”.
+    """
+    start, inside_cut = t.find("{"), False
     while start != -1:
-        depth, in_str, esc = 0, False, False
-        for i in range(start, len(t)):
-            ch = t[i]
-            if in_str:
-                if esc:
-                    esc = False
-                elif ch == "\\":
-                    esc = True
-                elif ch == '"':
-                    in_str = False
-                continue
-            if ch == '"':
-                in_str = True
-            elif ch == "{":
-                depth += 1
-            elif ch == "}":
-                depth -= 1
-                if depth == 0:
-                    try:
-                        obj = json.loads(t[start:i + 1])
-                        if isinstance(obj, dict):
-                            return obj
-                    except ValueError:
-                        pass
-                    # obiekt zamknięty, ale niepoprawny – szukamy od
-                    # kolejnego „{”
-                    break
-        start = t.find("{", start + 1)
-    return None
+        end = _object_end(t, start)
+        # „{"” zaczyna obiekt JSON, sam „{” może być zwykłym tekstem
+        is_json = re.match(r'\{\s*"', t[start:start + 50]) is not None
+        obj = None
+        if end:
+            try:
+                obj = json.loads(t[start:end])
+            except ValueError:
+                pass
+        if obj and (not inside_cut or _is_answer(obj)):
+            yield obj
+        inside_cut = inside_cut or (is_json and not end)
+        start = t.find("{", end if end and (obj or is_json) else start + 1)
+
+
+def _object_end(t, start):
+    """Zwróć pozycję za „}” zamykającym „{” z pozycji start (0 – brak)."""
+    depth, in_str, esc = 0, False, False
+    for i in range(start, len(t)):
+        ch = t[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+        elif ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+    return 0
 
 
 # ----------------------------------------------------------- usuwanie sekretów

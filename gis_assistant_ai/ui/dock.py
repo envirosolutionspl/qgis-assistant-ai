@@ -613,7 +613,8 @@ class GISAssistantAIDock(QgsDockWidget):
     def _handle_query_response(self, query, text):
         self._reveal_result()
         try:
-            resp = plan_model.validate(plan_model.parse_response(text))
+            resp = plan_model.validate(
+                plan_model.parse_response(text, self.client.truncated))
         except Exception as e:  # noqa: BLE001
             self._log("error",
                       tr("Nie udało się odczytać odpowiedzi: %s") % e)
@@ -772,7 +773,7 @@ class GISAssistantAIDock(QgsDockWidget):
 
     def _handle_revision(self, purpose, from_idx, text):
         try:
-            rev = plan_model.parse_response(text)
+            rev = plan_model.parse_revision(text, self.client.truncated)
             taken = [s["id"] for s in self.executor.steps[:from_idx]]
             steps = plan_model.normalize_steps(rev.get("steps") or [],
                                                taken_ids=taken)

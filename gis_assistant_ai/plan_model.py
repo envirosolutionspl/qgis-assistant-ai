@@ -2,11 +2,10 @@
 """Normalizacja i walidacja odpowiedzi modelu."""
 import difflib
 
-from .utils import extract_json, find_refs, public_fields
+from .utils import ANSWER_TYPES, extract_json, find_refs, public_fields
 from .i18n import tr
 from .services import TYPES as SERVICE_TYPES
 
-VALID_TYPES = {"plan", "tool", "answer", "clarify", "plan_revision"}
 ACTIONS = {"processing", "load_layer", "uldk_boundary", "user_action", "zoom",
            "processing_dialog", "python", "note", "add_service",
            "bdot10k_layer"}
@@ -52,13 +51,57 @@ ALG_ALIASES = {
 }
 
 
-def parse_response(text):
+def parse_response(text, truncated=False):
     """Zwróć znormalizowaną odpowiedź modelu z jej tekstu (JSON).
 
-    Zgłasza ValueError, gdy w tekście nie ma obiektu JSON.
+    truncated – model przerwał odpowiedź z powodu limitu długości. Zgłasza
+    ValueError, gdy w tekście nie ma obiektu JSON albo nie ma w nim nic do
+    pokazania.
     """
-    obj = extract_json(text)
-    return normalize(obj)
+    obj = _read(text, truncated)
+    if not _has_content(obj):
+        raise ValueError(_unusable_message(truncated))
+    return obj
+
+
+def parse_revision(text, truncated=False):
+    """Zwróć korektę planu z tekstu odpowiedzi modelu (JSON).
+
+    Pusta lista kroków jest poprawna (plan bez zmian), ale tylko w korekcie –
+    odpowiedź innego rodzaju zgłasza ValueError.
+    """
+    obj = _read(text, truncated)
+    if obj["type"] not in ("plan", "plan_revision") and not obj.get("note"):
+        raise ValueError(_unusable_message(truncated))
+    return obj
+
+
+def _read(text, truncated):
+    try:
+        return normalize(extract_json(text))
+    except ValueError:
+        if truncated:
+            raise ValueError(_unusable_message(True)) from None
+        raise
+
+
+def _has_content(obj):
+    """Sprawdź, czy odpowiedź ma treść, którą można pokazać."""
+    field = {"plan": "steps", "plan_revision": "steps", "tool": "tools",
+             "clarify": "question", "answer": "text"}[obj["type"]]
+    value = obj.get(field)
+    if not value and obj["type"] != "clarify":
+        value = obj.get("summary")
+    return bool(value.strip() if isinstance(value, str) else value)
+
+
+def _unusable_message(truncated):
+    if truncated:
+        return tr("Odpowiedź modelu jest niepełna – została ucięta limitem "
+                  "długości. Spróbuj ponownie, podziel polecenie na mniejsze "
+                  "części albo wybierz inny model w ustawieniach.")
+    return tr("Model odpowiedział w sposób, którego wtyczka nie rozumie. "
+              "Spróbuj ponownie albo wybierz inny model w ustawieniach.")
 
 
 def normalize(obj):
@@ -68,7 +111,7 @@ def normalize(obj):
     kroki planu przechodzą przez normalize_steps.
     """
     t = str(obj.get("type", "")).strip().lower()
-    if t not in VALID_TYPES:
+    if t not in ANSWER_TYPES:
         if obj.get("steps"):
             t = "plan"
         elif obj.get("tools"):

@@ -343,6 +343,22 @@ def test_stop_button_cancels_ai_request(iface, monkeypatch):
         dock.deleteLater()
 
 
+def test_unusable_answer_shows_error_and_keeps_prompt(iface):
+    from gis_assistant_ai.ui.dock import GISAssistantAIDock
+    dock = GISAssistantAIDock(iface, iface.window)
+    try:
+        dock.prompt.setPlainText("Zrób bufor")
+        dock._purpose = ("query", "Zrób bufor")
+        dock._on_llm_text('{"nazwa": "Bufor"}')
+        shown = dock.result.toPlainText()
+        assert "nie rozumie" in shown and '{"nazwa": "Bufor"}' in shown
+        assert dock.response is None and not dock.history
+        assert dock.prompt.toPlainText() == "Zrób bufor"
+    finally:
+        dock.cleanup()
+        dock.deleteLater()
+
+
 def test_plugin_init_and_unload(iface):
     plugin = gis_assistant_ai.classFactory(iface)
     plugin.initGui()
