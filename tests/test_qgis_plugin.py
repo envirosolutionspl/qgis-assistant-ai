@@ -384,6 +384,38 @@ def test_text_typed_while_waiting_is_kept(iface, monkeypatch):
         dock.deleteLater()
 
 
+def test_details_button_is_shown_only_for_plan(iface):
+    import json
+    from gis_assistant_ai.ui.dock import GISAssistantAIDock
+    dock = GISAssistantAIDock(iface, iface.window)
+    button = dock.details_btn
+
+    def respond(obj):
+        dock._purpose = ("query", "x")
+        dock._on_llm_text(json.dumps(obj))
+
+    plan = {"type": "plan", "title": "Bufor", "steps": [
+        {"action": "processing", "algorithm": "native:buffer",
+         "params": {"DISTANCE": 123.5}}]}
+    try:
+        button.setChecked(False)
+        assert button.isHidden()  # ekran powitalny
+        respond(plan)
+        assert not button.isHidden()
+        assert "123.5" not in dock.result.toPlainText()
+        button.click()
+        assert "123.5" in dock.result.toPlainText()
+        respond({"type": "answer", "text": "ok"})
+        assert button.isHidden()
+        respond(plan)
+        dock._new_conversation()
+        assert button.isHidden()
+    finally:
+        button.setChecked(False)
+        dock.cleanup()
+        dock.deleteLater()
+
+
 def test_plugin_init_and_unload(iface):
     plugin = gis_assistant_ai.classFactory(iface)
     plugin.initGui()
