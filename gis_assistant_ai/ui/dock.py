@@ -629,7 +629,8 @@ class GISAssistantAIDock(QgsDockWidget):
             query, text, self._pending_ctx)
         self.history.append((query, text))
         self.history = self.history[-(HISTORY_EXCHANGES + 2):]
-        # tekst wpisany lub zmieniony podczas czekania na odpowiedź zostaje w polu
+        # tekst wpisany lub zmieniony podczas czekania na odpowiedź
+        # zostaje w polu
         if self.prompt.toPlainText().strip() == query:
             self.prompt.clear()
         self._render_response()
