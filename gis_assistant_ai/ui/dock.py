@@ -13,7 +13,8 @@ from qgis.core import (
 )
 from qgis.gui import QgsDockWidget, QgsMapLayerComboBox
 from qgis.PyQt.QtCore import QEvent, QSize, Qt, QTimer, QUrl
-from qgis.PyQt.QtGui import QDesktopServices, QIcon, QPixmap
+from qgis.PyQt.QtGui import (
+    QDesktopServices, QFont, QFontMetrics, QIcon, QPixmap)
 from qgis.PyQt.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QMenu, QMessageBox, QPlainTextEdit,
     QProgressBar, QPushButton, QScrollArea, QSizePolicy, QTextBrowser,
@@ -237,6 +238,14 @@ class GISAssistantAIDock(QgsDockWidget):
         self.details_btn.setChecked(
             self.settings.value("show_details", False, bool))
         self.details_btn.toggled.connect(self._toggle_details)
+        # włączony przycisk ma pogrubiony tekst (styles.py) – miejsce na
+        # niego jest od razu, inaczej napis byłby ucięty
+        bold = QFont(self.font())
+        bold.setPixelSize(11)
+        bold.setWeight(QFont.Weight.Bold)
+        self.details_btn.setMinimumWidth(
+            QFontMetrics(bold).horizontalAdvance(self.details_btn.text())
+            + 12)
         self.res_section.add_header_widget(self.details_btn)
         r = self.res_section.body_layout
         r.setContentsMargins(4, 4, 4, 6)
@@ -576,7 +585,7 @@ class GISAssistantAIDock(QgsDockWidget):
         self.exec_btn.setEnabled(False)
         self.exec_btn.setText(tr("WYKONAJ"))
         self._hide_panels()
-        self.result.setHtml(render.thinking(self.pal, display or query))
+        self._show_result(render.thinking(self.pal, display or query))
         self._set_busy(True, tr("Analizuję polecenie i projekt…"))
         self._log("info", tr("Polecenie: %s") % (display or query))
         self.client.request(SYSTEM_PROMPT, messages, cfg)
@@ -618,7 +627,7 @@ class GISAssistantAIDock(QgsDockWidget):
         except Exception as e:  # noqa: BLE001
             self._log("error",
                       tr("Nie udało się odczytać odpowiedzi: %s") % e)
-            self.result.setHtml(render.error(self.pal, str(e), text))
+            self._show_result(render.error(self.pal, str(e), text))
             self.status.setText(tr("Odpowiedź modelu była niepoprawna."))
             return
         if resp["type"] == "plan_revision":
@@ -658,7 +667,7 @@ class GISAssistantAIDock(QgsDockWidget):
         self._set_busy(False)
         self._log("error", message)
         if purpose == "query":
-            self.result.setHtml(render.error(self.pal, message))
+            self._show_result(render.error(self.pal, message))
             self.status.setText(tr("Nie udało się uzyskać odpowiedzi."))
         elif purpose == "replan":
             self._log("warning", tr("Nie udało się dopasować planu – "
@@ -837,7 +846,7 @@ class GISAssistantAIDock(QgsDockWidget):
             # treść polecenia zostaje w polu – można ją poprawić i wysłać
             self._log("warning", tr("Zapytanie przerwane."))
             self.status.setText(tr("Zapytanie przerwane."))
-            self.result.setHtml(render.stopped(self.pal))
+            self._show_result(render.stopped(self.pal))
             self.prompt.setFocus()
 
     def _set_running(self, running):
@@ -1048,7 +1057,7 @@ class GISAssistantAIDock(QgsDockWidget):
     # ============================================================ render
     def _render_welcome(self):
         p = self.settings.provider
-        self.result.setHtml(render.welcome(
+        self._show_result(render.welcome(
             self.pal, tr(PROVIDERS[p]["label"]).split(" (")[0],
             self.settings.model(p),
             SecretStore.has(p) or not PROVIDERS[p]["needs_key"]))
@@ -1074,8 +1083,18 @@ class GISAssistantAIDock(QgsDockWidget):
             html = render.clarify(self.pal, r)
         else:
             html = render.answer(self.pal, r)
-        self.result.setHtml(html)
+        self._show_result(html)
         bar.setValue(pos)
+
+    def _show_result(self, html):
+        """Pokaż treść w sekcji „Wynik”.
+
+        Szczegóły techniczne ma tylko plan, więc przy innych treściach
+        przycisk jest ukryty.
+        """
+        self.result.setHtml(html)
+        self.details_btn.setVisible(
+            bool(self.response) and self.response["type"] == "plan")
 
     def _toggle_details(self, on):
         self.settings.set_value("show_details", on)
