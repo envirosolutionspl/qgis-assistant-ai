@@ -63,7 +63,8 @@ from .context_builder import (ALG_NO_THREADING, PARAM_OPTIONAL, layer_extent,
                               qgis_flag)
 from .i18n import tr
 from .llm_client import _extend_qgis_timeout
-from .utils import public_fields, resolve_refs, short_json
+from .utils import (public_fields, resolve_refs, short_json,
+                    shorten_paths)
 
 
 def _string_field_type():
@@ -333,7 +334,9 @@ class PlanExecutor(QObject):
                 if lyr is not None:
                     item["output_layer"] = _layer_summary(lyr)
                 else:
-                    item["outputs"] = public_fields(res)
+                    item["outputs"] = {
+                        k: shorten_paths(v) if isinstance(v, str) else v
+                        for k, v in public_fields(res).items()}
                 out.append(item)
         return out
 

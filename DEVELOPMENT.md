@@ -92,8 +92,8 @@ Od wersji 0.5.0 wtyczka korzysta z modelu tak samo jak Asystent AI geoportalu:
   klucze API, identyfikatory `authcfg` i dane logowania w adresach URL, a pełne ścieżki dysków
   są skracane do nazwy pliku. Warstwy niedostępne (np. baza bez połączenia) nie są odpytywane.
 * Wysyłany jest tylko opis projektu: nazwy i typy warstw, pola, układy współrzędnych, zasięg mapy,
-  lista dostawców Processing i zainstalowanych wtyczek. **Wartości atrybutów** są wysyłane
-  tylko po włączeniu opcji „Wysyłaj przykładowe wartości atrybutów”.
+  lista dostawców Processing i zainstalowanych wtyczek. **Wartości atrybutów**, także te w filtrach
+  warstw (`"pole" = '***'`), są wysyłane tylko po włączeniu opcji „Wysyłaj przykładowe wartości atrybutów”.
 * **Treść od modelu traktowana jest jako niezaufana.** Nazwy warstw, pól czy wartości atrybutów w cudzym
   projekcie mogą zawierać ukryte polecenia dla AI (tzw. prompt injection). Dlatego każde działanie
   o skutkach poza projektem QGIS wymaga Twojej zgody albo jest zablokowane:

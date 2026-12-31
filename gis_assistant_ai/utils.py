@@ -4,6 +4,8 @@ import html
 import json
 import os
 import re
+from urllib.parse import unquote
+
 from .i18n import N_, tr
 
 
@@ -95,9 +97,11 @@ def _object_end(t, start):
 
 # ----------------------------------------------------------- usuwanie sekretów
 
-_SECRET = (r"(?:password|passwd|pwd|user|username|login|token|access_token|"
-           r"refresh_token|api[_-]?key|apikey|key|secret|client_secret|"
-           r"signature|sig|authcfg|sessionid|session)")
+_SECRET = (r"(?:password|passwd|pwd|pass|user|username|login|token|"
+           r"access_token|refresh_token|api[_-]?key|app[_-]?key|"
+           r"access[_-]?key|subscription[_-]?key|"
+           r"key|secret|client_secret|signature|sig|"
+           r"auth|authorization|authcfg|sessionid|session|sid|ticket)")
 LOCAL_PROVIDERS = {"ogr", "gdal", "spatialite", "delimitedtext", "mdal",
                    "pdal", "virtual"}
 
@@ -119,9 +123,87 @@ def sanitize_source(src, provider=""):
     # klucz=wartość (bez cudzysłowów) w query stringach i łańcuchach połączeń
     s = re.sub(r"(?i)(^|[?&;\s|,])(%s)=(?!['\"]|\*\*\*)[^&;\s|,]*" % _SECRET,
                r"\1\2=***", s)
+    # klucz%3Dwartość – adres zakodowany w URI warstwy WMS lub XYZ
+    s = re.sub(r"(?i)(%%3F|%%26|[?&])(%s)%%3D(?:(?!%%26)[^&\s'\"|])*"
+               % _SECRET, r"\1\2%3D***", s)
     if (provider or "").lower() in LOCAL_PROVIDERS:
         s = _strip_local_path(s)
     return s[:300]
+
+
+_PATH_START = r"(?:/vsi\w+/+)*(?:[a-z]:[\\/]|\\\\|/)"
+# ścieżka w cudzysłowie: dbname='C:/…', NETCDF:"C:/…"
+_QUOTED_PATH = re.compile(
+    r"(?P<q>['\"])(?P<path>(?:file:)?%s(?:\\.|(?!(?P=q)).)*)(?P=q)"
+    % _PATH_START, re.I | re.S)
+# file:///C:/… oraz path=/home/…, także zakodowane (file%3A%2F%2F…)
+_PARAM_PATH = re.compile(
+    r"(?P<key>^|[=\s])"
+    r"(?P<path>(?:file(?::|%%3A)|%s|%%2F|[a-z]%%3A(?:%%2F|%%5C))"
+    r"[^?&|'\"]*)" % _PATH_START, re.I)
+# parametry, w których źródło powtarza filtr warstwy
+_FILTER_PARTS = (
+    r"\|subset=.*$",                       # ogr: zawsze na końcu
+    r"\ssql=.*$",                          # bazy danych i WFS: na końcu
+    r"(?<=[?&])(?:subset|filter|cql_filter)=[^&]*",
+    r"(?<=[?&])(?:subset|filter|cql_filter)%3D(?:(?!%26)[^&])*",
+    r"(?<=%3F|%26)(?:subset|filter|cql_filter)%3D(?:(?!%26)[^&])*",
+    r"\bfilter='(?:\\.|[^'])*'",
+)
+
+
+def describe_source(src, provider=""):
+    """Zwróć opis źródła warstwy dla modelu AI.
+
+    Bez sekretów (sanitize_source), pełnych ścieżek i filtra – filtr
+    zawiera wartości atrybutów, a jego opis jest w polu „filter”.
+    """
+    s = str(src or "")
+    if (provider or "").lower() == "virtual":
+        return ""   # ścieżki innych warstw i zapytanie SQL
+    for part in _FILTER_PARTS:
+        s = re.sub("(?is)" + part, "", s)
+    # zapytanie zamiast tabeli: table="(SELECT …)"
+    s = re.sub(r'(?is)\btable="\((?:\\.|[^"\\])*"', 'table="(SELECT …)"', s)
+    s = _QUOTED_PATH.sub(
+        lambda m: m["q"] + _base_name(m["path"]) + m["q"], s)
+    s = _PARAM_PATH.sub(lambda m: m["key"] + _base_name(m["path"]), s)
+    if (provider or "").lower() in LOCAL_PROVIDERS:
+        # „GPKG:C:/dane/a.gpkg:tabela”, ścieżki względne
+        head = re.match(r"(?s)((?:[a-zA-Z]\w+:)*)([^|?]*)(.*)", s)
+        if "://" not in s and "dbname=" not in s:
+            s = head[1] + _base_name(head[2]) + head[3]
+    return sanitize_source(s, provider)
+
+
+def _base_name(path):
+    path = unquote(path).replace("\\", "/")
+    return path.rstrip("/").rsplit("/", 1)[-1]
+
+
+def shorten_paths(text):
+    """Zwróć tekst (np. komunikat błędu) z nazwami plików bez folderów."""
+    return re.sub(r"(?i)(?<![\w/:.])(?:file:/*)?(?:[a-z]:[\\/]|\\\\|/(?=\w))"
+                  r"(?:[^\n\"'<>|:*?]*[\\/])?", "", str(text or ""))
+
+
+def mask_values(expression, fields=()):
+    """Zastąp wartości w filtrze warstwy znakami „***”.
+
+    Zostają nazwy pól i operatory: "pesel" = '***'. Tekst w cudzysłowie
+    jest polem tylko wtedy, gdy warstwa ma takie pole.
+    """
+    names = {str(f).lower() for f in fields}
+
+    def hide(m):
+        text = m.group(0)
+        if text[0] == '"':
+            return text if text[1:-1].lower() in names else '"***"'
+        return "'***'" if text[0] in "'$" else "***"
+
+    return re.sub(r"""(?s)'(?:''|[^'])*(?:'|$)|"(?:""|[^"])*(?:"|$)"""
+                  r"""|\$(\w*)\$.*?\$\1\$|--[^\n]*|/\*.*?\*/"""
+                  r"""|(?<![\w.])\.?\d[\w.]*""", hide, str(expression or ""))
 
 
 def _strip_local_path(s):
