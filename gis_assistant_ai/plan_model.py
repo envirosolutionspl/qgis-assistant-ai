@@ -2,11 +2,10 @@
 """Normalizacja i walidacja odpowiedzi modelu."""
 import difflib
 
-from .utils import extract_json, find_refs, public_fields
+from .utils import ANSWER_TYPES, extract_json, find_refs, public_fields
 from .i18n import tr
 from .services import TYPES as SERVICE_TYPES
 
-VALID_TYPES = {"plan", "tool", "answer", "clarify", "plan_revision"}
 ACTIONS = {"processing", "load_layer", "uldk_boundary", "user_action", "zoom",
            "processing_dialog", "python", "note", "add_service",
            "bdot10k_layer"}
@@ -112,7 +111,7 @@ def normalize(obj):
     kroki planu przechodzą przez normalize_steps.
     """
     t = str(obj.get("type", "")).strip().lower()
-    if t not in VALID_TYPES:
+    if t not in ANSWER_TYPES:
         if obj.get("steps"):
             t = "plan"
         elif obj.get("tools"):
