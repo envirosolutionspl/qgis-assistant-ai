@@ -238,8 +238,6 @@ class GISAssistantAIDock(QgsDockWidget):
         self.details_btn.setChecked(
             self.settings.value("show_details", False, bool))
         self.details_btn.toggled.connect(self._toggle_details)
-        # włączony przycisk ma pogrubiony tekst (styles.py) – miejsce na
-        # niego jest od razu, inaczej napis byłby ucięty
         bold = QFont(self.font())
         bold.setPixelSize(11)
         bold.setWeight(QFont.Weight.Bold)
